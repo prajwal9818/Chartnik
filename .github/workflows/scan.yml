@@ -1,0 +1,20 @@
+name: Daily Chartink scan
+
+on:
+  schedule:
+    # 03:46 UTC = 09:16 AM IST, Monday to Friday
+    - cron: "46 3 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4 curl_cffi
+      - run: python notify.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
