@@ -20,7 +20,7 @@ PROCESS_URL = "https://chartink.com/screener/process"
 
 MIN_VOLUME = 100_000
 MIN_PCT_CHANGE = 2.0
-GREEN_BELOW_VOLUME = 1_000_000   # 1000K = 10 lakh
+GREEN_MAX_PRICE = 1000   # stocks priced Rs 1000 or below go in the green section
 
 # Exact clause copied from the Chartink screener.
 SCAN_CLAUSE = (
@@ -61,19 +61,28 @@ def fmt_vol(v):
     v = float(v)
     if v >= 1e7:
         return f"{v / 1e7:.1f}Cr"
+    if v >= 9.95e5:
+        return f"{v / 1e5:.0f}L"
     if v >= 1e5:
         return f"{v / 1e5:.1f}L"
     return f"{v / 1e3:.0f}K"
 
 
+def fmt_price(p):
+    p = float(p)
+    if p >= 1000:
+        return f"{p:.0f}"
+    if p >= 100:
+        return f"{p:.1f}"
+    return f"{p:.2f}"
+
+
 def make_table(rows):
-    header = f"   {'SYMBOL':<11} {'CHG%':>6} {'CLOSE':>8} {'VOL':>6}"
-    lines = [header, "-" * len(header)]
+    lines = [f"{'SYMBOL':<9} {'CHG%':>5} {'PRICE':>6} {'VOL':>5}"]
     for r in rows:
-        mark = "\U0001F7E2" if float(r["volume"]) < GREEN_BELOW_VOLUME else "\u26AA"
         lines.append(
-            f"{mark} {r['nsecode'][:11]:<11} {float(r['per_chg']):>+6.2f} "
-            f"{float(r['close']):>8.2f} {fmt_vol(r['volume']):>6}"
+            f"{r['nsecode'][:9]:<9} {float(r['per_chg']):>+5.1f} "
+            f"{fmt_price(r['close']):>6} {fmt_vol(r['volume']):>5}"
         )
     return "\n".join(lines)
 
@@ -119,11 +128,20 @@ def main():
                f"and change > {MIN_PCT_CHANGE}%.")
         return
 
-    table = make_table(picks[:25])
+    green = [r for r in picks if float(r["close"]) <= GREEN_MAX_PRICE]
+    others = [r for r in picks if float(r["close"]) > GREEN_MAX_PRICE]
+    green_shown = green[:25]
+    others_shown = others[:max(0, 25 - len(green_shown))]
+
     stamp = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b %H:%M IST")
-    body = (f"{len(picks)} matches - {stamp}\n"
-            f"\U0001F7E2 = volume below 10 lakh (1000K)\n\n```\n{table}\n```")
-    notify(f"EMA scan: {len(picks)} stocks", body, "high")
+    parts = [f"{len(picks)} matches - {stamp}"]
+    if green_shown:
+        parts.append(f"\U0001F7E2 **Rs {GREEN_MAX_PRICE} and below ({len(green)})**\n"
+                     f"```\n{make_table(green_shown)}\n```")
+    if others_shown:
+        parts.append(f"\u26AA **Above Rs {GREEN_MAX_PRICE} ({len(others)})**\n"
+                     f"```\n{make_table(others_shown)}\n```")
+    notify(f"EMA scan: {len(picks)} stocks", "\n\n".join(parts), "high")
 
 
 if __name__ == "__main__":
