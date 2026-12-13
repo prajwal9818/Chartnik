@@ -20,7 +20,8 @@ PROCESS_URL = "https://chartink.com/screener/process"
 
 MIN_VOLUME = 100_000
 MIN_PCT_CHANGE = 2.0
-GREEN_MAX_PRICE = 1000   # stocks priced Rs 1000 or below go in the green section
+GREEN_MIN_PRICE = 100    # green section: price above this ...
+GREEN_MAX_PRICE = 1000   # ... and up to this (Rs)
 
 # Exact clause copied from the Chartink screener.
 SCAN_CLAUSE = (
@@ -77,11 +78,12 @@ def fmt_price(p):
     return f"{p:.2f}"
 
 
-def make_table(rows):
-    lines = [f"{'SYMBOL':<9} {'CHG%':>5} {'PRICE':>6} {'VOL':>5}"]
+def make_table(rows, mark=""):
+    indent = "  " if mark else ""
+    lines = [f"{indent}{'SYMBOL':<9} {'CHG%':>5} {'PRICE':>6} {'VOL':>5}"]
     for r in rows:
         lines.append(
-            f"{r['nsecode'][:9]:<9} {float(r['per_chg']):>+5.1f} "
+            f"{mark}{r['nsecode'][:9]:<9} {float(r['per_chg']):>+5.1f} "
             f"{fmt_price(r['close']):>6} {fmt_vol(r['volume']):>5}"
         )
     return "\n".join(lines)
@@ -128,18 +130,18 @@ def main():
                f"and change > {MIN_PCT_CHANGE}%.")
         return
 
-    green = [r for r in picks if float(r["close"]) <= GREEN_MAX_PRICE]
-    others = [r for r in picks if float(r["close"]) > GREEN_MAX_PRICE]
+    green = [r for r in picks if GREEN_MIN_PRICE < float(r["close"]) <= GREEN_MAX_PRICE]
+    others = [r for r in picks if not (GREEN_MIN_PRICE < float(r["close"]) <= GREEN_MAX_PRICE)]
     green_shown = green[:25]
     others_shown = others[:max(0, 25 - len(green_shown))]
 
     stamp = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b %H:%M IST")
     parts = [f"{len(picks)} matches - {stamp}"]
     if green_shown:
-        parts.append(f"\U0001F7E2 **Rs {GREEN_MAX_PRICE} and below ({len(green)})**\n"
-                     f"```\n{make_table(green_shown)}\n```")
+        parts.append(f"\U0001F7E2 **Rs {GREEN_MIN_PRICE}-{GREEN_MAX_PRICE} ({len(green)})**\n"
+                     f"```\n{make_table(green_shown, mark=chr(0x1F7E2))}\n```")
     if others_shown:
-        parts.append(f"\u26AA **Above Rs {GREEN_MAX_PRICE} ({len(others)})**\n"
+        parts.append(f"**Others ({len(others)})**\n"
                      f"```\n{make_table(others_shown)}\n```")
     notify(f"EMA scan: {len(picks)} stocks", "\n\n".join(parts), "high")
 
