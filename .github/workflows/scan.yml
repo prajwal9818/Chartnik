@@ -4,6 +4,8 @@ on:
   schedule:
     # 03:46 UTC = 09:16 AM IST, Monday to Friday
     - cron: "46 3 * * 1-5"
+    # 12:45 UTC = 06:15 PM IST, Monday to Friday
+    - cron: "45 12 * * 1-5"
   workflow_dispatch:
 
 jobs:
