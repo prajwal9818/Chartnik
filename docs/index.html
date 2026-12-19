@@ -14,7 +14,24 @@ button{background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;
 #info{order:5;width:100%;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #legend{flex:none;display:flex;gap:14px;overflow-x:auto;white-space:nowrap;padding:3px 10px;font-size:12px;scrollbar-width:none}
 #legend::-webkit-scrollbar{display:none}
-#price{flex:1 1 0;min-height:0}
+#pw{flex:1 1 0;min-height:0;position:relative}#price{position:absolute;inset:0}
+#nb{position:absolute;left:8px;top:8px;z-index:6;padding:6px 12px;font-size:13px;border-radius:16px;background:#1e222dd9}
+#panel{position:fixed;inset:0;z-index:30;background:#0b0e14;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.ph{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#131722}.ph b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{flex:none;display:flex;background:#131722;border-bottom:1px solid #2a2e39}
+.tabs button{flex:1;border:0;border-radius:0;background:none;padding:12px 4px;font-size:14px;color:#9ca3af;border-bottom:3px solid transparent}
+.tabs button.on{color:#fff;border-bottom-color:#2962ff}
+#pbody{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 24px;-webkit-overflow-scrolling:touch}
+#pbody h3{margin:14px 0 4px;font-size:15px;color:#fff}
+.it{display:block;padding:10px 12px;margin:8px 0;background:#131722;border-radius:10px;color:#e5e7eb;text-decoration:none;font-size:14px}
+.it span{display:block;font-size:12px;color:#9ca3af;margin-top:3px}
+.btn{display:inline-block;margin:6px 8px 6px 0;padding:8px 14px;background:#1e222d;border:1px solid #363a45;border-radius:8px;color:#fff;text-decoration:none;font-size:14px}
+.vid{display:flex;gap:10px;margin:8px 0;padding:8px;background:#131722;border-radius:10px;color:#e5e7eb;text-decoration:none;font-size:13px}
+.vid img{width:120px;height:68px;border-radius:6px;object-fit:cover;flex:none}.vid span{min-width:0}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t td{padding:8px 4px;border-bottom:1px solid #1f2430}
+table.t td:last-child{text-align:right}
+.bull{color:#26a69a}.bear{color:#ef5350}.neu{color:#ffb74d}.muted{color:#9ca3af;font-size:13px}
+.sum{padding:12px;margin:8px 0;background:#131722;border-radius:10px;font-size:15px}
 #osc{flex:0 0 22%;min-height:70px;max-height:170px;border-top:1px solid #2a2e39}
 #foot{flex:none;padding:4px 10px;font-size:11px;color:#787b86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .new{background:#f97316;color:#fff;border-radius:5px;padding:1px 6px;font-size:11px;margin-left:6px}
@@ -27,7 +44,10 @@ button{background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;
 </style></head><body>
 <div class="bar"><button id="prev">&lsaquo;</button><select id="sel"></select><button id="next">&rsaquo;</button><button id="fs" title="Fullscreen / landscape">&#x26F6;</button><div id="info"></div></div>
 <div id="legend"></div>
-<div id="price"></div><div id="osc"></div><div id="foot"></div>
+<div id="pw"><div id="price"></div><button id="nb">&#128240; News &amp; Analysis</button></div><div id="osc"></div><div id="foot"></div>
+<div id="panel"><div class="ph"><b id="ptitle"></b><button id="pclose">&#10005;</button></div>
+<div class="tabs"><button id="t1" class="on">News &amp; Videos</button><button id="t2">Fundamental</button><button id="t3">Technical</button></div>
+<div id="pbody"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -77,6 +97,7 @@ function show(sym){
  const s=DATA.stocks.find(x=>x.sym===sym)||DATA.stocks[0];if(!s)return;
  if(!s.bars.length){$('info').textContent=s.sym+' - no price data';return}
  $('sel').value=s.sym;history.replaceState(null,'','#'+encodeURIComponent(s.sym));
+ cur=s;
  const t=s.bars.map(b=>b[0]),c=s.bars.map(b=>b[4]),v=s.bars.map(b=>b[5]);
  const bb=bands(c,20,2),v5=ema(v,5),v10=ema(v,10);
  const osc=v5.map((x,i)=>v10[i]?(x-v10[i])/v10[i]*100:null);
@@ -88,6 +109,72 @@ function show(sym){
  legend(null);
  const n=t.length;pc.timeScale().setVisibleLogicalRange({from:Math.max(0,n-130),to:n+4});
 }
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const q=encodeURIComponent;
+let cur=null;
+function rsi(c,n){const out=Array(c.length).fill(null);let g=0,l=0;
+ for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),w=Math.max(-d,0);
+  if(i<=n){g+=u;l+=w;if(i===n){g/=n;l/=n;out[i]=l===0?100:100-100/(1+g/l)}}
+  else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;out[i]=l===0?100:100-100/(1+g/l)}}
+ return out}
+function techRows(bars){
+ const c=bars.map(b=>b[4]),h=bars.map(b=>b[2]),l=bars.map(b=>b[3]),v=bars.map(b=>b[5]),o=bars.map(b=>b[1]);
+ const n=c.length,i=n-1,px=c[i],rows=[],add=(k,val,sg,kind)=>rows.push([k,val,sg,kind]);
+ const E={};[5,9,13,50,200].forEach(p=>{if(n>=p)E[p]=ema(c,p)[i]});
+ Object.keys(E).forEach(p=>add('Close vs EMA '+p,f2(E[p]),px>E[p]?'Above - bullish':'Below - bearish',px>E[p]?'bull':'bear'));
+ if(E[5]&&E[9]&&E[13]){const up=E[5]>E[9]&&E[9]>E[13],dn=E[5]<E[9]&&E[9]<E[13];
+  add('EMA 5 / 9 / 13 order',up?'5 > 9 > 13':dn?'5 < 9 < 13':'mixed',up?'Bullish':dn?'Bearish':'Neutral',up?'bull':dn?'bear':'neu')}
+ const r=rsi(c,14)[i];
+ if(r!=null)add('RSI (14)',f2(r),r>70?'Overbought':r<30?'Oversold':r>=50?'Bullish':'Bearish',r>70?'neu':r<30?'bull':r>=50?'bull':'bear');
+ if(n>=35){const m12=ema(c,12),m26=ema(c,26),line=m12.map((x,j)=>x-m26[j]),sg=ema(line,9),hist=line[i]-sg[i];
+  add('MACD (12,26,9)',f2(line[i])+' / '+f2(sg[i]),hist>0?'Above signal - bullish':'Below signal - bearish',hist>0?'bull':'bear')}
+ if(n>=20){const bb=bands(c,20,2),pb=(px-bb.lo[i])/(bb.up[i]-bb.lo[i]);
+  add('Bollinger %B (20,2)',f2(pb),pb>1?'Above upper band':pb<0?'Below lower band':pb>0.5?'Upper half':'Lower half',pb>1?'neu':pb<0?'neu':pb>0.5?'bull':'bear')}
+ if(n>=20){const vr=v[i]/sma(v,20)[i];
+  add('Volume vs 20-day avg',f2(vr)+'x',vr>1.5?(c[i]>=o[i]?'High volume - bullish':'High volume - bearish'):'Normal',vr>1.5?(c[i]>=o[i]?'bull':'bear'):'neu')}
+ const hi=Math.max(...h.slice(-250)),lo=Math.min(...l.slice(-250)),fh=(px/hi-1)*100;
+ add('52-week range',f2(lo)+' - '+f2(hi),fh>-5?'Near 52w high ('+f2(fh)+'%)':px<lo*1.1?'Near 52w low':f2(fh)+'% from high',fh>-5?'bull':px<lo*1.1?'bear':'neu');
+ return rows}
+function renderTech(s){
+ const rows=techRows(s.bars),B=rows.filter(r=>r[3]==='bull').length,D=rows.filter(r=>r[3]==='bear').length;
+ const net=B-D,verdict=net>=2?'Bullish':net<=-2?'Bearish':'Neutral',kind=net>=2?'bull':net<=-2?'bear':'neu';
+ const last=s.bars[s.bars.length-1],P=(last[2]+last[3]+last[4])/3;
+ const L=s.bars.slice(-20);
+ const lv=[['Resistance 2',P+(last[2]-last[3])],['Resistance 1',2*P-last[3]],['Pivot',P],['Support 1',2*P-last[2]],['Support 2',P-(last[2]-last[3])]];
+ return `<div class="sum">Overall: <b class="${kind}">${verdict}</b> <span class="muted">(${B} bullish, ${D} bearish of ${rows.length} signals)</span></div>
+ <table class="t">${rows.map(r=>`<tr><td>${esc(r[0])}<br><span class="muted">${esc(r[1])}</span></td><td class="${r[3]}">${esc(r[2])}</td></tr>`).join('')}</table>
+ <h3>Support &amp; resistance</h3><table class="t">${lv.map(x=>`<tr><td>${x[0]}</td><td>${f2(x[1])}</td></tr>`).join('')}
+ <tr><td>20-day high</td><td>${f2(Math.max(...L.map(b=>b[2])))}</td></tr><tr><td>20-day low</td><td>${f2(Math.min(...L.map(b=>b[3])))}</td></tr></table>
+ <p class="muted">Worked out automatically from daily candles. For information only, not investment advice.</p>`}
+function renderFund(s){
+ let h='';const f=s.fund;
+ if(f&&f.rows&&f.rows.length){
+  if(f.sector||f.industry)h+=`<p class="muted">${esc(f.sector)}${f.sector&&f.industry?' &middot; ':''}${esc(f.industry)}</p>`;
+  h+='<table class="t">'+f.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+'</table>';
+ }else h+='<p class="muted">Key ratios could not be fetched right now. Use the links below for full financials.</p>';
+ h+=`<h3>Full financials</h3>
+ <a class="btn" href="https://www.screener.in/company/${q(s.sym)}/" target="_blank" rel="noopener">Screener.in</a>
+ <a class="btn" href="https://www.tradingview.com/symbols/NSE-${q(s.sym)}/financials-overview/" target="_blank" rel="noopener">TradingView</a>
+ <a class="btn" href="https://www.nseindia.com/get-quotes/equity?symbol=${q(s.sym)}" target="_blank" rel="noopener">NSE</a>
+ <a class="btn" href="https://www.google.com/search?q=${q(s.name+' share fundamental analysis')}" target="_blank" rel="noopener">Google</a>`;
+ return h}
+function renderNews(s){
+ let h='<h3>Latest news</h3>';
+ if(s.news&&s.news.length)h+=s.news.map(n=>`<a class="it" href="${esc(n.u)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>${esc(n.s)}${n.s&&n.d?' &middot; ':''}${esc(n.d)}</span></a>`).join('');
+ else h+='<p class="muted">No recent headlines found.</p>';
+ h+=`<a class="btn" href="https://news.google.com/search?q=${q(s.name+' share')}&hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">More news on Google News</a><h3>Popular videos</h3>`;
+ if(s.videos&&s.videos.length)h+=s.videos.map(v=>`<a class="vid" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt=""><span><b>${esc(v.t)}</b><br>${esc(v.ch)} &middot; ${esc(v.d)}</span></a>`).join('');
+ else h+='<p class="muted">Video list is not set up yet. Use the searches below.</p>';
+ h+=`<a class="btn" href="https://www.youtube.com/results?search_query=${q(s.name+' share analysis')}&sp=CAM%253D" target="_blank" rel="noopener">Most viewed on YouTube</a>
+ <a class="btn" href="https://www.youtube.com/results?search_query=${q(s.name+' share analysis')}&sp=CAI%253D" target="_blank" rel="noopener">Latest on YouTube</a>`;
+ return h}
+function tab(k){['t1','t2','t3'].forEach((id,j)=>{$(id).className=j+1===k?'on':''});
+ $('pbody').innerHTML=k===1?renderNews(cur):k===2?renderFund(cur):renderTech(cur);$('pbody').scrollTop=0}
+function setupPanel(){
+ $('nb').onclick=()=>{if(!cur)return;$('ptitle').textContent=cur.name+' ('+cur.sym+')';$('panel').style.display='flex';tab(1)};
+ $('pclose').onclick=()=>{$('panel').style.display='none'};
+ $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3)}
+setupPanel();
 function setupFs(){const b=$('fs'),de=document.documentElement;
  if(!de||!de.requestFullscreen){b.style.display='none';return}
  b.onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();try{screen.orientation.unlock()}catch(e){}}
