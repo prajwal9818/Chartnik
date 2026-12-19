@@ -6,6 +6,7 @@ Runs the Chartink EMA 5/8/13 scan and sends two notifications to your phone (ntf
 Needs the environment variable NTFY_TOPIC. Optional: DISPATCH_TOKEN for the
 "Run scan now" button.
 """
+import html as htmllib
 import io
 import json
 import os
@@ -30,6 +31,8 @@ MIN_PCT_CHANGE = 2.0
 GREEN_MIN_PRICE = 100    # green section: price above this ...
 GREEN_MAX_PRICE = 1000   # ... and up to this (Rs)
 MAX_ROWS = 25            # most stocks shown in one message
+EMA_PERIODS = (5, 8, 13) # lines drawn on each chart
+CHART_DAYS = 60          # trading days shown on each chart
 
 HISTORY_FILE = "state/history.json"
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -50,7 +53,7 @@ NTFY_URL = f"https://ntfy.sh/{TOPIC}"
 # ntfy helpers
 # --------------------------------------------------------------------------
 def action_header():
-    """Buttons under the notification: Run scan now + Open Chartink."""
+    """Buttons under the notification: Open charts, Run scan now, Open Chartink."""
     actions = [f"view, Open Chartink, {SCREENER_URL}"]
     token = os.environ.get("DISPATCH_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
@@ -62,7 +65,13 @@ def action_header():
             "headers.Accept=application/vnd.github+json, "
             "body='{\"ref\":\"main\"}'"
         ))
+    if page_url():
+        actions.insert(0, f"view, Open charts, {page_url()}")
     return "; ".join(actions)
+
+
+def click_headers():
+    return {"Click": page_url()} if page_url() else {}
 
 
 def notify(title, body, priority="default"):
@@ -70,7 +79,7 @@ def notify(title, body, priority="default"):
         NTFY_URL,
         data=body.encode("utf-8"),
         headers={"Title": title, "Priority": priority, "Markdown": "yes",
-                 "Actions": action_header()},
+                 "Actions": action_header(), **click_headers()},
         timeout=30,
     )
 
@@ -80,7 +89,7 @@ def notify_image(title, message, png_bytes, priority="high"):
         NTFY_URL,
         data=png_bytes,
         headers={"Filename": "ema_scan.png", "Title": title, "Message": message,
-                 "Priority": priority, "Actions": action_header()},
+                 "Priority": priority, "Actions": action_header(), **click_headers()},
         timeout=60,
     )
 
@@ -176,13 +185,19 @@ def make_badges(history, picks, d):
 # Notification 1: tap-to-open list (markdown links)
 # --------------------------------------------------------------------------
 def link_list(green, others, badges):
+    base = page_url()
+
+    def href(sym):
+        return f"{base}#{quote(sym, safe='')}" if base else chart_link(sym)
+
     def line(r, mark):
         tag = f" **{badges[r['nsecode']]}**" if r["nsecode"] in badges else ""
-        return (f"- {mark} [{r['nsecode']}]({chart_link(r['nsecode'])}) "
+        return (f"- {mark} [{r['nsecode']}]({href(r['nsecode'])}) "
                 f"+{float(r['per_chg']):.1f}% | Rs {fmt_price(r['close'])} | "
                 f"{fmt_vol(r['volume'])}{tag}")
 
-    parts = ["Tap a stock to open its chart"]
+    head = f"[Open charts for all stocks]({base})" if base else "Tap a stock to open its chart"
+    parts = [head]
     if green:
         parts.append(f"**\U0001F7E2 Rs {GREEN_MIN_PRICE}-{GREEN_MAX_PRICE} ({len(green)})**\n"
                      + "\n".join(line(r, "\U0001F7E2") for r in green))
@@ -299,6 +314,179 @@ def draw_card(green, others, badges, stamp, picks, total_hidden):
 
 
 # --------------------------------------------------------------------------
+# Chart website (GitHub Pages): pick any stock, see a TradingView-style chart
+# --------------------------------------------------------------------------
+def page_url():
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if "/" not in repo:
+        return None
+    owner, name = repo.split("/", 1)
+    return f"https://{owner.lower()}.github.io/{name}/"
+
+
+def fetch_ohlcv(symbol, now):
+    """Daily candles from Yahoo Finance: [[date, open, high, low, close, volume], ...]."""
+    s = (cf_requests.Session(impersonate="chrome124") if cf_requests
+         else requests.Session())
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(symbol, safe='')}.NS"
+    r = s.get(url, params={"range": "1y", "interval": "1d"},
+              headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+    r.raise_for_status()
+    res = r.json()["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    bars = []
+    for i, t in enumerate(res["timestamp"]):
+        vals = [q[k][i] for k in ("open", "high", "low", "close", "volume")]
+        if None in vals:
+            continue
+        day = datetime.fromtimestamp(t, IST).strftime("%Y-%m-%d")
+        bars.append([day] + [round(v, 2) for v in vals[:4]] + [int(vals[4])])
+    # Drop today's unfinished candle (the market is still open before ~4 PM)
+    if bars and bars[-1][0] == now.strftime("%Y-%m-%d") and now.hour < 16:
+        bars.pop()
+    return bars
+
+
+def build_site(green, others, badges, stamp, now):
+    """Writes docs/index.html and docs/data.json. Returns number of stocks without chart data."""
+    stocks, failed = [], 0
+    for r in green + others:
+        sym = r["nsecode"]
+        try:
+            bars = fetch_ohlcv(sym, now)
+        except Exception as e:
+            print(f"No chart data for {sym}: {e}")
+            failed += 1
+            continue
+        stocks.append({
+            "sym": sym, "name": r.get("name") or sym, "green": is_green(r),
+            "chg": f"+{float(r['per_chg']):.1f}%", "price": fmt_price(r["close"]),
+            "vol": fmt_vol(r["volume"]), "badge": badges.get(sym, ""), "bars": bars,
+        })
+    os.makedirs("docs", exist_ok=True)
+    with open("docs/data.json", "w") as f:
+        json.dump({"updated": stamp, "stocks": stocks}, f, separators=(",", ":"))
+    with open("docs/index.html", "w") as f:
+        f.write(SITE_HTML)
+    open("docs/.nojekyll", "w").close()
+    return failed
+
+
+def git_publish(paths, message):
+    """Commit and push the generated files so GitHub Pages updates."""
+    import subprocess
+
+    def run(*cmd):
+        subprocess.run(cmd, check=True, capture_output=True, text=True)
+
+    try:
+        run("git", "config", "user.name", "github-actions[bot]")
+        run("git", "config", "user.email", "github-actions[bot]@users.noreply.github.com")
+        run("git", "add", *paths)
+        if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
+            return True
+        run("git", "commit", "-m", message)
+        run("git", "pull", "--rebase")
+        run("git", "push")
+        return True
+    except Exception as e:
+        print("git publish failed:", e)
+        return False
+
+
+SITE_HTML = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EMA Scan Charts</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#d1d4dc;font-family:system-ui,sans-serif}
+.bar{display:flex;gap:6px;padding:8px;background:#131722;position:sticky;top:0;z-index:5}
+select{flex:1;min-width:0;background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;padding:10px;font-size:16px}
+button{background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;padding:10px 16px;font-size:16px}
+#info{padding:8px 10px 2px;font-size:15px;font-weight:600}
+#legend{padding:2px 10px 6px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px}
+#price{height:min(58vh,440px)}#osc{height:150px;border-top:1px solid #2a2e39}
+#foot{padding:10px;font-size:12px;color:#787b86}
+.new{background:#f97316;color:#fff;border-radius:5px;padding:1px 6px;font-size:11px;margin-left:6px}
+.msg{padding:30px 14px;text-align:center;color:#9ca3af}
+</style></head><body>
+<div class="bar"><button id="prev">&lsaquo;</button><select id="sel"></select><button id="next">&rsaquo;</button></div>
+<div id="info"></div><div id="legend"></div>
+<div id="price"></div><div id="osc"></div><div id="foot"></div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const C={e5:'#2962ff',e9:'#ab47bc',e13:'#ff9800',bb:'#42a5f5',vs:'#ffeb3b'};
+const f2=v=>v==null?'-':Number(v).toFixed(2);
+function ema(v,n){const k=2/(n+1),o=[];v.forEach((x,i)=>o.push(i?x*k+o[i-1]*(1-k):x));return o}
+function sma(v,n){return v.map((_,i)=>i<n-1?null:v.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n)}
+function bands(c,n,m){const mid=sma(c,n),up=[],lo=[];
+ c.forEach((_,i)=>{if(mid[i]==null){up.push(null);lo.push(null);return}
+  const w=c.slice(i-n+1,i+1),sd=Math.sqrt(w.reduce((a,x)=>a+(x-mid[i])**2,0)/n);
+  up.push(mid[i]+m*sd);lo.push(mid[i]-m*sd)});return{mid,up,lo}}
+const ser=(a,t)=>a.map((v,i)=>v==null?null:{time:t[i],value:v}).filter(Boolean);
+const base={layout:{background:{color:'#000'},textColor:'#d1d4dc'},
+ grid:{vertLines:{color:'#161a25'},horzLines:{color:'#161a25'}},
+ rightPriceScale:{borderColor:'#2a2e39'},timeScale:{borderColor:'#2a2e39'}};
+const mk=(el,o)=>LightweightCharts.createChart(el,Object.assign({width:el.clientWidth,height:el.clientHeight},base,o||{}));
+let DATA=null,pc,oc,S={},sync=false;
+
+function build(){
+ pc=mk($('price'));oc=mk($('osc'));
+ pc.priceScale('right').applyOptions({scaleMargins:{top:0.05,bottom:0.25}});
+ S.candle=pc.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
+ const ln=(color,w)=>pc.addLineSeries({color,lineWidth:w,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+ S.bbu=ln(C.bb,1);S.bbm=ln('#1565c0',1);S.bbl=ln(C.bb,1);
+ S.e13=ln(C.e13,2);S.e9=ln(C.e9,2);S.e5=ln(C.e5,2);
+ S.vol=pc.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',priceLineVisible:false,lastValueVisible:false});
+ pc.priceScale('vol').applyOptions({scaleMargins:{top:0.8,bottom:0}});
+ S.vs=pc.addLineSeries({color:C.vs,lineWidth:1,priceScaleId:'vol',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+ S.osc=oc.addLineSeries({color:'#26c6da',lineWidth:2,priceLineVisible:false});
+ S.osc.createPriceLine({price:0,color:'#787b86',lineStyle:2,lineWidth:1,axisLabelVisible:false});
+ const link=(a,b)=>a.timeScale().subscribeVisibleLogicalRangeChanged(r=>{if(r&&!sync){sync=true;b.timeScale().setVisibleLogicalRange(r);sync=false}});
+ link(pc,oc);link(oc,pc);
+ pc.subscribeCrosshairMove(p=>legend(p&&p.seriesData&&p.time?k=>{const d=p.seriesData.get(S[k]);return d&&d.value}:null));
+ new ResizeObserver(()=>{pc.resize($('price').clientWidth,$('price').clientHeight);oc.resize($('osc').clientWidth,$('osc').clientHeight)}).observe(document.body);
+}
+let last={};
+function legend(get){
+ const g=k=>get?get(k):last[k];
+ const sp=(c,t,v)=>`<span style="color:${c}">${t} ${f2(v)}</span>`;
+ $('legend').innerHTML=sp(C.e5,'EMA 5',g('e5'))+sp(C.e9,'EMA 9',g('e9'))+sp(C.e13,'EMA 13',g('e13'))+
+  sp(C.bb,'BB up',g('bbu'))+sp(C.bb,'BB low',g('bbl'))+sp(C.vs,'Vol SMA 9',g('vs'))+sp('#26c6da','Vol Osc %',g('osc'));
+}
+function show(sym){
+ const s=DATA.stocks.find(x=>x.sym===sym)||DATA.stocks[0];if(!s)return;
+ if(!s.bars.length){$('info').textContent=s.sym+' - no price data';return}
+ $('sel').value=s.sym;history.replaceState(null,'','#'+encodeURIComponent(s.sym));
+ const t=s.bars.map(b=>b[0]),c=s.bars.map(b=>b[4]),v=s.bars.map(b=>b[5]);
+ const bb=bands(c,20,2),v5=ema(v,5),v10=ema(v,10);
+ const osc=v5.map((x,i)=>v10[i]?(x-v10[i])/v10[i]*100:null);
+ const A={e5:ema(c,5),e9:ema(c,9),e13:ema(c,13),bbu:bb.up,bbm:bb.mid,bbl:bb.lo,vs:sma(v,9),osc};
+ S.candle.setData(s.bars.map(b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]})));
+ S.vol.setData(s.bars.map(b=>({time:b[0],value:b[5],color:b[4]>=b[1]?'#26a69a66':'#ef535066'})));
+ for(const k of Object.keys(A)){S[k].setData(ser(A[k],t));last[k]=A[k][A[k].length-1]}
+ $('info').innerHTML=`${s.green?'&#128994; ':''}${s.name} (${s.sym}) &middot; <span style="color:#26a69a">${s.chg}</span> &middot; Rs ${s.price} &middot; Vol ${s.vol}`+(s.badge?`<span class="new">${s.badge}</span>`:'');
+ legend(null);
+ const n=t.length;pc.timeScale().setVisibleLogicalRange({from:Math.max(0,n-130),to:n+4});
+}
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
+ DATA=d;$('foot').textContent='Updated '+d.updated+' | Daily candles: Yahoo Finance | Scan: Chartink | Not investment advice';
+ if(!d.stocks.length){$('info').innerHTML='<div class="msg">No stocks to show right now.</div>';return}
+ $('sel').innerHTML=d.stocks.map(s=>`<option value="${s.sym}">${s.green?'\u{1F7E2} ':''}${s.sym}  ${s.chg}</option>`).join('');
+ build();
+ const idx=()=>d.stocks.findIndex(x=>x.sym===$('sel').value);
+ $('sel').onchange=()=>show($('sel').value);
+ $('prev').onclick=()=>{$('sel').selectedIndex=(idx()-1+d.stocks.length)%d.stocks.length;show($('sel').value)};
+ $('next').onclick=()=>{$('sel').selectedIndex=(idx()+1)%d.stocks.length;show($('sel').value)};
+ show(decodeURIComponent(location.hash.slice(1))||d.stocks[0].sym);
+}).catch(e=>{$('info').innerHTML='<div class="msg">Could not load data: '+e+'</div>'});
+</script></body></html>
+"""
+
+
+# --------------------------------------------------------------------------
 # Chartink
 # --------------------------------------------------------------------------
 def run_scan():
@@ -345,6 +533,7 @@ def main():
                f"{len(rows)} stocks passed the EMA scan, none had volume > 1 lakh "
                f"and change > {MIN_PCT_CHANGE}%.")
         save_history(history, day, [])
+        git_publish(["state"], "Update history")
         return
 
     badges = make_badges(history, picks, day)
@@ -356,6 +545,15 @@ def main():
     stamp = now.strftime("%d %b %Y, %H:%M IST")
     title = f"EMA scan: {len(picks)} stocks"
 
+    # Chart website: build it, save history, publish (before notifying)
+    save_history(history, day, [r["nsecode"] for r in picks])
+    failed = 0
+    try:
+        failed = build_site(green_shown, others_shown, badges, stamp, now)
+    except Exception as e:
+        print("Site build failed:", e)
+    git_publish(["docs", "state"], "Update charts and history")
+
     # 1) tap-to-open list
     notify(title, link_list(green_shown, others_shown, badges))
 
@@ -366,7 +564,9 @@ def main():
     except Exception as e:
         notify("Picture card failed", f"Could not send the image: {e}", "low")
 
-    save_history(history, day, [r["nsecode"] for r in picks])
+    if failed:
+        notify("Some charts unavailable",
+               f"No price data for {failed} stock(s) from Yahoo Finance.", "low")
 
 
 if __name__ == "__main__":
