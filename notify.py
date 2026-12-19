@@ -544,13 +544,13 @@ button{background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;
 #legend::-webkit-scrollbar{display:none}
 #pw{flex:1 1 0;min-height:0;position:relative}#price{position:absolute;inset:0}
 #nb{position:absolute;left:8px;top:8px;z-index:6;padding:6px 12px;font-size:13px;border-radius:16px;background:#1e222dd9}
-#panel{position:fixed;inset:0;z-index:30;background:#0b0e14;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#panel,#kpanel{position:fixed;inset:0;z-index:30;background:#0b0e14;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .ph{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#131722}.ph b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs{flex:none;display:flex;background:#131722;border-bottom:1px solid #2a2e39}
 .tabs button{flex:1;border:0;border-radius:0;background:none;padding:12px 4px;font-size:14px;color:#9ca3af;border-bottom:3px solid transparent}
 .tabs button.on{color:#fff;border-bottom-color:#2962ff}
-#pbody{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 24px;-webkit-overflow-scrolling:touch}
-#pbody h3{margin:14px 0 4px;font-size:15px;color:#fff}
+#pbody,#kbody{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 24px;-webkit-overflow-scrolling:touch}
+#pbody h3,#kbody h3{margin:14px 0 4px;font-size:15px;color:#fff}
 .it{display:block;padding:10px 12px;margin:8px 0;background:#131722;border-radius:10px;color:#e5e7eb;text-decoration:none;font-size:14px}
 .it span{display:block;font-size:12px;color:#9ca3af;margin-top:3px}
 .btn{display:inline-block;margin:6px 8px 6px 0;padding:8px 14px;background:#1e222d;border:1px solid #363a45;border-radius:8px;color:#fff;text-decoration:none;font-size:14px}
@@ -564,18 +564,35 @@ table.t td:last-child{text-align:right}
 #foot{flex:none;padding:4px 10px;font-size:11px;color:#787b86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .new{background:#f97316;color:#fff;border-radius:5px;padding:1px 6px;font-size:11px;margin-left:6px}
 .msg{padding:30px 14px;text-align:center;color:#9ca3af}
+#amodal{position:fixed;inset:0;z-index:40;background:#000c;display:none;align-items:center;justify-content:center;padding:12px}
+.card{background:#131722;border:1px solid #2a2e39;border-radius:12px;padding:14px;width:100%;max-width:460px}
+.card h3{margin:0 0 6px}.card label{font-size:12px;color:#9ca3af;display:block;margin-top:8px}
+input{width:100%;background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;padding:10px;font-size:16px;margin:4px 0}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1}
+button.go{background:#2962ff;border-color:#2962ff}
+.vidw{margin:8px 0}.vidw .vid{margin-bottom:2px}.vidw .btn{margin:2px 0 6px}
+details{background:#131722;border-radius:10px;margin:8px 0;padding:10px 12px}
+summary{font-weight:600;font-size:14px}details ul,#kbody ul{padding-left:18px;margin:6px 0}
+#kbody li{margin:4px 0;font-size:14px}.chip{font-size:11px;padding:1px 7px;border-radius:9px;background:#1e222d;margin-left:6px}
 @media (orientation:landscape) and (max-height:520px){
  #info{order:0;width:auto;flex:2;min-width:0}
  select{padding:6px;font-size:15px;flex:1.2}button{padding:6px 12px}
  #foot{display:none}#osc{flex-basis:24%}
 }
 </style></head><body>
-<div class="bar"><button id="prev">&lsaquo;</button><select id="sel"></select><button id="next">&rsaquo;</button><button id="fs" title="Fullscreen / landscape">&#x26F6;</button><div id="info"></div></div>
+<div class="bar"><button id="prev">&lsaquo;</button><select id="sel"></select><button id="next">&rsaquo;</button><button id="fs" title="Fullscreen / landscape">&#x26F6;</button><button id="kb" title="Knowledge base">&#128218;</button><div id="info"></div></div>
 <div id="legend"></div>
 <div id="pw"><div id="price"></div><button id="nb">&#128240; News &amp; Analysis</button></div><div id="osc"></div><div id="foot"></div>
 <div id="panel"><div class="ph"><b id="ptitle"></b><button id="pclose">&#10005;</button></div>
 <div class="tabs"><button id="t1" class="on">News &amp; Videos</button><button id="t2">Fundamental</button><button id="t3">Technical</button></div>
 <div id="pbody"></div></div>
+<div id="kpanel"><div class="ph"><b id="ktitle">Knowledge base</b><button id="kback" style="display:none">&lsaquo; Topics</button><button id="kclose">&#10005;</button></div><div id="kbody"></div></div>
+<div id="amodal"><div class="card"><h3>&#10024; Analyze a video</h3>
+<label>YouTube link</label><input id="au" placeholder="https://youtu.be/...">
+<label>Save under topic</label><input id="at" list="adl" placeholder="e.g. TAC Infosec"><datalist id="adl"></datalist>
+<div id="atokbox"><label>GitHub token (needed once, stays on this phone)</label><input id="atok" type="password" placeholder="github_pat_..."></div>
+<div id="astat" class="muted" style="margin-top:8px"></div>
+<div class="row"><button id="acancel">Close</button><button id="ago" class="go">Analyze &amp; save</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -691,10 +708,11 @@ function renderNews(s){
  if(s.news&&s.news.length)h+=s.news.map(n=>`<a class="it" href="${esc(n.u)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>${esc(n.s)}${n.s&&n.d?' &middot; ':''}${esc(n.d)}</span></a>`).join('');
  else h+='<p class="muted">No recent headlines found.</p>';
  h+=`<a class="btn" href="https://news.google.com/search?q=${q(s.name+' share')}&hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">More news on Google News</a><h3>Popular videos</h3>`;
- if(s.videos&&s.videos.length)h+=s.videos.map(v=>`<a class="vid" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt=""><span><b>${esc(v.t)}</b><br>${esc(v.ch)} &middot; ${esc(v.d)}</span></a>`).join('');
+ if(s.videos&&s.videos.length)h+=s.videos.map(v=>`<div class="vidw"><a class="vid" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt=""><span><b>${esc(v.t)}</b><br>${esc(v.ch)} &middot; ${esc(v.d)}</span></a><button class="btn az" data-u="https://www.youtube.com/watch?v=${esc(v.id)}" data-t="${esc(s.name)}">&#10024; Analyze &amp; save</button></div>`).join('');
  else h+='<p class="muted">Video list is not set up yet. Use the searches below.</p>';
  h+=`<a class="btn" href="https://www.youtube.com/results?search_query=${q(s.name+' share analysis')}&sp=CAM%253D" target="_blank" rel="noopener">Most viewed on YouTube</a>
- <a class="btn" href="https://www.youtube.com/results?search_query=${q(s.name+' share analysis')}&sp=CAI%253D" target="_blank" rel="noopener">Latest on YouTube</a>`;
+ <a class="btn" href="https://www.youtube.com/results?search_query=${q(s.name+' share analysis')}&sp=CAI%253D" target="_blank" rel="noopener">Latest on YouTube</a>
+ <button class="btn az" data-u="" data-t="${esc(s.name)}">&#10024; Analyze any YouTube link</button>`;
  return h}
 function tab(k){['t1','t2','t3'].forEach((id,j)=>{$(id).className=j+1===k?'on':''});
  $('pbody').innerHTML=k===1?renderNews(cur):k===2?renderFund(cur):renderTech(cur);$('pbody').scrollTop=0}
@@ -703,6 +721,67 @@ function setupPanel(){
  $('pclose').onclick=()=>{$('panel').style.display='none'};
  $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3)}
 setupPanel();
+let KIDX=[];
+const tok=()=>{try{return localStorage.getItem('ghtok')||''}catch(e){return ''}};
+function loadIdx(){return fetch('knowledge/index.json?'+Date.now()).then(r=>r.ok?r.json():[]).then(j=>{KIDX=j;return j}).catch(()=>[])}
+function openAnalyze(url,topic){
+ $('au').value=url||'';$('at').value=topic||'';$('astat').textContent='';
+ $('atokbox').style.display=tok()?'none':'block';
+ $('adl').innerHTML=KIDX.map(k=>`<option value="${esc(k.name)}">`).join('');
+ $('amodal').style.display='flex'}
+async function runAnalyze(){
+ const url=$('au').value.trim(),topic=$('at').value.trim()||'General',st=$('astat');
+ if(!/youtu\.?be/.test(url)){st.textContent='Paste a YouTube link first.';return}
+ let t=tok();const nt=$('atok').value.trim();
+ if(nt){t=nt;try{localStorage.setItem('ghtok',t)}catch(e){}}
+ if(!t){st.textContent='Paste your GitHub token once (it stays on this phone).';$('atokbox').style.display='block';return}
+ st.textContent='Starting...';
+ const o=location.hostname.split('.')[0],r=location.pathname.split('/')[1];
+ try{
+  const res=await fetch(`https://api.github.com/repos/${o}/${r}/actions/workflows/analyze.yml/dispatches`,{method:'POST',
+   headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json','Content-Type':'application/json'},
+   body:JSON.stringify({ref:'main',inputs:{url,topic}})});
+  if(res.status===204)st.textContent='Started! You will get a notification in 1-3 minutes. Then open the \u{1F4DA} button.';
+  else if(res.status===401||res.status===403){try{localStorage.removeItem('ghtok')}catch(e){}$('atokbox').style.display='block';st.textContent='GitHub rejected the token. Paste a new one (needs Actions: read and write).'}
+  else if(res.status===404)st.textContent='Workflow not found. Check that analyze.yml is in .github/workflows.';
+  else st.textContent='GitHub answered '+res.status+'.';
+ }catch(e){st.textContent='Network error: '+e}}
+const list=(t,a)=>a&&a.length?`<h3>${t}</h3><ul>${a.map(x=>`<li>${esc(typeof x==='string'?x:JSON.stringify(x))}</li>`).join('')}</ul>`:'';
+function renderTopic(kb){
+ const sy=kb.synthesis||{};
+ let h=`<p class="muted">${kb.videos.length} video(s) &middot; updated ${esc(kb.updated||'')}</p>
+ <button class="btn az go" data-u="" data-t="${esc(kb.name)}">&#10024; Add another video</button>
+ <div class="sum"><b>${esc(sy.headline||'')}</b><br><span class="muted">${esc(sy.overview||'')}</span></div>`;
+ if(sy.themes&&sy.themes.length)h+=`<h3>Main themes</h3><ul>${sy.themes.map(t=>`<li><b>${esc(t.title)}</b> - ${esc(t.detail)}</li>`).join('')}</ul>`;
+ h+=list('Videos agree on',sy.agreements)+list('Videos disagree on',sy.disagreements)+list('What to do / watch',sy.actionable)+list('Risks &amp; cautions',sy.risks)+list('Open questions',sy.open_questions);
+ h+='<h3>Videos</h3>'+kb.videos.slice().reverse().map((v,i)=>`<details><summary>${esc(v.title)}<span class="chip">${esc(v.sentiment||'')}</span></summary>
+  <p class="muted">${esc(v.channel)} &middot; added ${esc(v.added)} &middot; read from ${v.source==='transcript'?'transcript':'video'}</p>
+  <p>${esc(v.summary)}</p>${list('Key points',v.key_points)}${list('Insights',v.insights)}${list('Claims to verify',v.claims_to_verify)}${list('Actionable',v.actionable)}
+  ${v.stocks&&v.stocks.length?`<h3>Stocks mentioned</h3><ul>${v.stocks.map(x=>`<li>${esc(x.name)} (${esc(x.stance)}) - ${esc(x.note)}</li>`).join('')}</ul>`:''}
+  <p class="muted">${esc(v.quality||'')}</p>
+  <a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">Watch</a>${v.source==='transcript'?`<a class="btn" href="knowledge/transcripts/${esc(v.id)}.txt" target="_blank" rel="noopener">Transcript</a>`:''}</details>`).join('');
+ return h}
+function kList(){
+ $('ktitle').textContent='Knowledge base';$('kback').style.display='none';
+ return loadIdx().then(ix=>{$('kbody').innerHTML=ix.length?
+  ix.map(k=>`<a class="it kt" href="#k=${q(k.slug)}" data-s="${esc(k.slug)}"><b>${esc(k.name)}</b><span>${k.videos} video(s) &middot; ${esc(k.updated)}</span><span>${esc(k.headline)}</span></a>`).join('')+
+  '<button class="btn az" data-u="" data-t="">&#10024; Analyze a new video</button>':
+  '<p class="muted">Nothing saved yet. Open a stock, tap News &amp; Analysis, then tap Analyze &amp; save under any video.</p><button class="btn az" data-u="" data-t="">&#10024; Analyze a video</button>'})}
+function openK(slug){
+ $('kpanel').style.display='flex';
+ if(!slug)return kList();
+ $('kbody').innerHTML='<p class="muted">Loading...</p>';
+ return fetch(`knowledge/${q(slug)}.json?`+Date.now()).then(r=>r.json()).then(kb=>{
+  $('ktitle').textContent=kb.name;$('kback').style.display='inline-block';$('kbody').innerHTML=renderTopic(kb);$('kbody').scrollTop=0
+ }).catch(()=>{$('kbody').innerHTML='<p class="muted">Could not load this topic yet. It can take a minute after the notification.</p>'})}
+function setupK(){
+ $('kb').onclick=()=>openK('');$('kclose').onclick=()=>{$('kpanel').style.display='none'};$('kback').onclick=()=>kList();
+ const az=e=>{const b=e.target.closest&&e.target.closest('.az');if(b)openAnalyze(b.dataset.u,b.dataset.t)};
+ $('pbody').onclick=az;
+ $('kbody').onclick=e=>{az(e);const t=e.target.closest&&e.target.closest('.kt');if(t){e.preventDefault();openK(t.dataset.s)}};
+ $('acancel').onclick=()=>{$('amodal').style.display='none'};$('ago').onclick=runAnalyze;
+ loadIdx()}
+setupK();
 function setupFs(){const b=$('fs'),de=document.documentElement;
  if(!de||!de.requestFullscreen){b.style.display='none';return}
  b.onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();try{screen.orientation.unlock()}catch(e){}}
@@ -710,6 +789,7 @@ function setupFs(){const b=$('fs'),de=document.documentElement;
 setupFs();
 fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
  DATA=d;$('foot').textContent='Updated '+d.updated+' | Daily candles: Yahoo Finance | Scan: Chartink | Not investment advice';
+ const hk=decodeURIComponent(location.hash.slice(1));if(hk.startsWith('k='))openK(hk.slice(2));
  if(!d.stocks.length){$('info').innerHTML='<div class="msg">No stocks to show right now.</div>';return}
  $('sel').innerHTML=d.stocks.map(s=>`<option value="${s.sym}">${s.green?'\u{1F7E2} ':''}${s.sym}  ${s.chg}</option>`).join('');
  build();
@@ -717,7 +797,8 @@ fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
  $('sel').onchange=()=>show($('sel').value);
  $('prev').onclick=()=>{$('sel').selectedIndex=(idx()-1+d.stocks.length)%d.stocks.length;show($('sel').value)};
  $('next').onclick=()=>{$('sel').selectedIndex=(idx()+1)%d.stocks.length;show($('sel').value)};
- show(decodeURIComponent(location.hash.slice(1))||d.stocks[0].sym);
+ const hh=decodeURIComponent(location.hash.slice(1));
+ show(hh.startsWith('k=')?d.stocks[0].sym:(hh||d.stocks[0].sym));
 }).catch(e=>{$('info').innerHTML='<div class="msg">Could not load data: '+e+'</div>'});
 </script></body></html>
 """
