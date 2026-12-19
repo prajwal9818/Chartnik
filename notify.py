@@ -444,7 +444,9 @@ function build(){
  S.vs=pc.addLineSeries({color:C.vs,lineWidth:1,priceScaleId:'vol',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
  S.osc=oc.addLineSeries({color:'#26c6da',lineWidth:2,priceLineVisible:false});
  S.osc.createPriceLine({price:0,color:'#787b86',lineStyle:2,lineWidth:1,axisLabelVisible:false});
- const link=(a,b)=>a.timeScale().subscribeVisibleLogicalRangeChanged(r=>{if(r&&!sync){sync=true;b.timeScale().setVisibleLogicalRange(r);sync=false}});
+ const link=(a,b)=>{const ts=a.timeScale();
+  const sub=ts.subscribeVisibleLogicalRangeChange||ts.subscribeVisibleLogicalRangeChanged;
+  if(sub)sub.call(ts,r=>{if(r&&!sync){sync=true;b.timeScale().setVisibleLogicalRange(r);sync=false}})};
  link(pc,oc);link(oc,pc);
  pc.subscribeCrosshairMove(p=>legend(p&&p.seriesData&&p.time?k=>{const d=p.seriesData.get(S[k]);return d&&d.value}:null));
  new ResizeObserver(()=>{pc.resize($('price').clientWidth,$('price').clientHeight);oc.resize($('osc').clientWidth,$('osc').clientHeight)}).observe(document.body);
