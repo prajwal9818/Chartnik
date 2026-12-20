@@ -35,8 +35,6 @@ MIN_PCT_CHANGE = 2.0
 GREEN_MIN_PRICE = 100    # green section: price above this ...
 GREEN_MAX_PRICE = 1000   # ... and up to this (Rs)
 MAX_ROWS = 25            # most stocks shown in one message
-EMA_PERIODS = (5, 8, 13) # lines drawn on each chart
-CHART_DAYS = 60          # trading days shown on each chart
 
 HISTORY_FILE = "state/history.json"
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -333,7 +331,7 @@ def fetch_ohlcv(symbol, now):
     s = (cf_requests.Session(impersonate="chrome124") if cf_requests
          else requests.Session())
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(symbol, safe='')}.NS"
-    r = s.get(url, params={"range": "1y", "interval": "1d"},
+    r = s.get(url, params={"period1": 0, "period2": int(now.timestamp()), "interval": "1d"},
               headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
     r.raise_for_status()
     res = r.json()["chart"]["result"][0]
@@ -467,6 +465,15 @@ def fetch_fundamentals(sym):
     return format_fund(r.json()["quoteSummary"]["result"][0])
 
 
+def chart_file(sym, bars):
+    """Saves one stock's full candle history to docs/charts/ and returns its relative path."""
+    os.makedirs("docs/charts", exist_ok=True)
+    name = re.sub(r"[^A-Za-z0-9_.-]", "_", sym) + ".json"
+    with open(f"docs/charts/{name}", "w") as f:
+        json.dump(bars, f, separators=(",", ":"))
+    return f"charts/{name}"
+
+
 def build_site(green, others, badges, stamp, now):
     """Writes docs/index.html and docs/data.json. Returns number of stocks without chart data."""
     def load(r):
@@ -488,7 +495,8 @@ def build_site(green, others, badges, stamp, now):
         return {
             "sym": sym, "name": name, "green": is_green(r),
             "chg": f"+{float(r['per_chg']):.1f}%", "price": fmt_price(r["close"]),
-            "vol": fmt_vol(r["volume"]), "badge": badges.get(sym, ""), "bars": bars, **extra,
+            "vol": fmt_vol(r["volume"]), "badge": badges.get(sym, ""), "file": chart_file(sym, bars),
+            "years": round(len(bars) / 250, 1), **extra,
         }
 
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -496,6 +504,10 @@ def build_site(green, others, badges, stamp, now):
     stocks = [x for x in results if x]
     failed = len(results) - len(stocks)
     os.makedirs("docs", exist_ok=True)
+    keep = {x["file"].split("/")[1] for x in stocks}
+    for old in os.listdir("docs/charts") if os.path.isdir("docs/charts") else []:
+        if old not in keep:
+            os.remove(f"docs/charts/{old}")   # stocks no longer in the scan
     with open("docs/data.json", "w") as f:
         json.dump({"updated": stamp, "stocks": stocks}, f, separators=(",", ":"))
     with open("docs/index.html", "w") as f:
@@ -542,6 +554,7 @@ button{background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;
 #info{order:5;width:100%;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #legend{flex:none;display:flex;gap:14px;overflow-x:auto;white-space:nowrap;padding:3px 10px;font-size:12px;scrollbar-width:none}
 #legend::-webkit-scrollbar{display:none}
+#rg{flex:none;display:flex;gap:6px;padding:2px 10px 4px}#rg button{padding:3px 14px;font-size:12px;border-radius:14px}#rg button.on{background:#2962ff;border-color:#2962ff}
 #pw{flex:1 1 0;min-height:0;position:relative}#price{position:absolute;inset:0}
 #nb{position:absolute;left:8px;top:8px;z-index:6;padding:6px 12px;font-size:13px;border-radius:16px;background:#1e222dd9}
 #panel,#kpanel{position:fixed;inset:0;z-index:30;background:#0b0e14;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -582,6 +595,7 @@ summary{font-weight:600;font-size:14px}details ul,#kbody ul{padding-left:18px;ma
 </style></head><body>
 <div class="bar"><button id="prev">&lsaquo;</button><select id="sel"></select><button id="next">&rsaquo;</button><button id="fs" title="Fullscreen / landscape">&#x26F6;</button><button id="kb" title="Knowledge base">&#128218;</button><div id="info"></div></div>
 <div id="legend"></div>
+<div id="rg"><button id="rg6">6M</button><button id="rg1">1Y</button><button id="rg5">5Y</button><button id="rgA">All</button></div>
 <div id="pw"><div id="price"></div><button id="nb">&#128240; News &amp; Analysis</button></div><div id="osc"></div><div id="foot"></div>
 <div id="panel"><div class="ph"><b id="ptitle"></b><button id="pclose">&#10005;</button></div>
 <div class="tabs"><button id="t1" class="on">News &amp; Videos</button><button id="t2">Fundamental</button><button id="t3">Technical</button></div>
@@ -638,10 +652,22 @@ function legend(get){
  $('legend').innerHTML=sp(C.e5,'EMA 5',g('e5'))+sp(C.e9,'EMA 9',g('e9'))+sp(C.e13,'EMA 13',g('e13'))+
   sp(C.bb,'BB up',g('bbu'))+sp(C.bb,'BB low',g('bbl'))+sp(C.vs,'Vol SMA 9',g('vs'))+sp('#26c6da','Vol Osc %',g('osc'));
 }
-function show(sym){
+const BARS={};
+let RNG='All';try{RNG=localStorage.getItem('rng')||'All'}catch(e){}
+function applyRange(){
+ const n=cur&&cur.bars?cur.bars.length:0;if(!n)return;
+ const k={'6M':126,'1Y':252,'5Y':1260}[RNG];
+ if(!k||n<=k)pc.timeScale().fitContent();else pc.timeScale().setVisibleLogicalRange({from:n-k,to:n+4});
+ [['rg6','6M'],['rg1','1Y'],['rg5','5Y'],['rgA','All']].forEach(([id,r])=>{$(id).className=r===RNG?'on':''})}
+async function show(sym){
  const s=DATA.stocks.find(x=>x.sym===sym)||DATA.stocks[0];if(!s)return;
- if(!s.bars.length){$('info').textContent=s.sym+' - no price data';return}
  $('sel').value=s.sym;history.replaceState(null,'','#'+encodeURIComponent(s.sym));
+ if(!BARS[s.sym]){$('info').textContent='Loading '+s.sym+'...';
+  try{const r=await fetch(s.file+'?v='+encodeURIComponent(DATA.updated));BARS[s.sym]=await r.json()}
+  catch(e){$('info').textContent=s.sym+' - could not load chart data';return}}
+ if($('sel').value!==s.sym)return;
+ s.bars=BARS[s.sym];
+ if(!s.bars.length){$('info').textContent=s.sym+' - no price data';return}
  cur=s;
  const t=s.bars.map(b=>b[0]),c=s.bars.map(b=>b[4]),v=s.bars.map(b=>b[5]);
  const bb=bands(c,20,2),v5=ema(v,5),v10=ema(v,10);
@@ -650,10 +676,9 @@ function show(sym){
  S.candle.setData(s.bars.map(b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]})));
  S.vol.setData(s.bars.map(b=>({time:b[0],value:b[5],color:b[4]>=b[1]?'#26a69a66':'#ef535066'})));
  for(const k of Object.keys(A)){S[k].setData(ser(A[k],t));last[k]=A[k][A[k].length-1]}
- $('info').innerHTML=`${s.green?'&#128994; ':''}${s.name} (${s.sym}) &middot; <span style="color:#26a69a">${s.chg}</span> &middot; Rs ${s.price} &middot; Vol ${s.vol}`+(s.badge?`<span class="new">${s.badge}</span>`:'');
- legend(null);
- const n=t.length;pc.timeScale().setVisibleLogicalRange({from:Math.max(0,n-130),to:n+4});
-}
+ $('info').innerHTML=`${s.green?'&#128994; ':''}${s.name} (${s.sym}) &middot; <span style="color:#26a69a">${s.chg}</span> &middot; Rs ${s.price} &middot; Vol ${s.vol} &middot; ${t[0].slice(0,4)}-${t[t.length-1].slice(0,4)}`+(s.badge?`<span class="new">${s.badge}</span>`:'');
+ legend(null);applyRange()}
+[['rg6','6M'],['rg1','1Y'],['rg5','5Y'],['rgA','All']].forEach(([id,r])=>{$(id).onclick=()=>{RNG=r;try{localStorage.setItem('rng',r)}catch(e){}applyRange()}});
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const q=encodeURIComponent;
 let cur=null;
