@@ -20,7 +20,7 @@ button{background:#1e222d;color:#fff;border:1px solid #363a45;border-radius:8px;
 #panel,#kpanel{position:fixed;inset:0;z-index:30;background:#0b0e14;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .ph{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#131722}.ph b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs{flex:none;display:flex;background:#131722;border-bottom:1px solid #2a2e39}
-.tabs button{flex:1;border:0;border-radius:0;background:none;padding:12px 4px;font-size:14px;color:#9ca3af;border-bottom:3px solid transparent}
+.tabs button{flex:1;border:0;border-radius:0;background:none;padding:12px 2px;font-size:13px;color:#9ca3af;border-bottom:3px solid transparent}
 .tabs button.on{color:#fff;border-bottom-color:#2962ff}
 #pbody,#kbody{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 24px;-webkit-overflow-scrolling:touch}
 #pbody h3,#kbody h3{margin:14px 0 4px;font-size:15px;color:#fff}
@@ -47,18 +47,30 @@ button.go{background:#2962ff;border-color:#2962ff}
 details{background:#131722;border-radius:10px;margin:8px 0;padding:10px 12px}
 summary{font-weight:600;font-size:14px}details ul,#kbody ul{padding-left:18px;margin:6px 0}
 #kbody li{margin:4px 0;font-size:14px}.chip{font-size:11px;padding:1px 7px;border-radius:9px;background:#1e222d;margin-left:6px}
+#tags{flex:none;display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:0 10px 3px;font-size:11px;scrollbar-width:none}
+#tags::-webkit-scrollbar{display:none}
+.chipt{background:#1e222d;border:1px solid #363a45;border-radius:10px;padding:1px 8px;color:#cbd5e1}
+.chipt.star{background:#92400e;border-color:#f59e0b;color:#fff}
+#rg .sp{flex:1}
+#dbar{flex:none;display:none;align-items:center;flex-wrap:wrap;gap:6px;padding:2px 10px 6px}
+#dbar button{padding:4px 10px;font-size:13px}#dbar button.on{background:#2962ff;border-color:#2962ff}
+#dbar .dot{width:24px;height:24px;border-radius:50%;padding:0;border:2px solid #363a45}#dbar .dot.on{border-color:#fff}
+#dst{font-size:12px;color:#9ca3af}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1e222d;border:1px solid #363a45;color:#fff;padding:8px 16px;border-radius:18px;font-size:14px;z-index:50;display:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.calc label{font-size:12px;color:#9ca3af}
 @media (orientation:landscape) and (max-height:520px){
  #info{order:0;width:auto;flex:2;min-width:0}
  select{padding:6px;font-size:15px;flex:1.2}button{padding:6px 12px}
  #foot{display:none}#osc{flex-basis:24%}
 }
 </style></head><body>
-<div class="bar"><button id="prev">&lsaquo;</button><select id="sel"></select><button id="next">&rsaquo;</button><button id="fs" title="Fullscreen / landscape">&#x26F6;</button><button id="kb" title="Knowledge base">&#128218;</button><div id="info"></div></div>
-<div id="legend"></div>
-<div id="rg"><button id="rg6">6M</button><button id="rg1">1Y</button><button id="rg5">5Y</button><button id="rgA">All</button></div>
-<div id="pw"><div id="price"></div><button id="nb">&#128240; News &amp; Analysis</button></div><div id="osc"></div><div id="foot"></div>
+<div class="bar"><button id="prev">&lsaquo;</button><select id="sel"></select><button id="next">&rsaquo;</button><button id="wl" title="Watchlist">&#9734;</button><button id="fs" title="Fullscreen / landscape">&#x26F6;</button><button id="kb" title="Knowledge base">&#128218;</button><div id="info"></div></div>
+<div id="legend"></div><div id="tags"></div>
+<div id="rg"><button id="rg6">6M</button><button id="rg1">1Y</button><button id="rg5">5Y</button><button id="rgA">All</button><span class="sp"></span><button id="dr" title="Draw lines">&#9998; Draw</button></div>
+<div id="dbar"><button id="dh">&#9472; Line</button><button id="dl">&#9585; Trend</button><button class="dot" id="dc0" style="background:#ffeb3b"></button><button class="dot" id="dc1" style="background:#00e5ff"></button><button class="dot" id="dc2" style="background:#2979ff"></button><button class="dot" id="dc3" style="background:#ff9800"></button><button class="dot" id="dc4" style="background:#66bb6a"></button><button class="dot" id="dc5" style="background:#ef5350"></button><button class="dot" id="dc6" style="background:#ffffff"></button><button id="du" title="Undo">&#8630;</button><button id="dx" title="Delete all">&#128465;</button><span id="dst"></span></div>
+<div id="pw"><div id="price"></div><button id="nb">&#128240; News &amp; Analysis</button></div><div id="osc"></div><div id="foot"></div><div id="toast"></div>
 <div id="panel"><div class="ph"><b id="ptitle"></b><button id="pclose">&#10005;</button></div>
-<div class="tabs"><button id="t1" class="on">News &amp; Videos</button><button id="t2">Fundamental</button><button id="t3">Technical</button></div>
+<div class="tabs"><button id="t1" class="on">News &amp; Videos</button><button id="t2">Fundamental</button><button id="t3">Technical</button><button id="t4">Trade</button></div>
 <div id="pbody"></div></div>
 <div id="kpanel"><div class="ph"><b id="ktitle">Knowledge base</b><button id="kback" style="display:none">&lsaquo; Topics</button><button id="kclose">&#10005;</button></div><div id="kbody"></div></div>
 <div id="amodal"><div class="card"><h3>&#10024; Analyze a video</h3>
@@ -101,6 +113,7 @@ function build(){
   const sub=ts.subscribeVisibleLogicalRangeChange||ts.subscribeVisibleLogicalRangeChanged;
   if(sub)sub.call(ts,r=>{if(r&&!sync){sync=true;b.timeScale().setVisibleLogicalRange(r);sync=false}})};
  link(pc,oc);link(oc,pc);
+ pc.subscribeClick(onChartClick);pc.timeScale().applyOptions({rightOffset:8});
  pc.subscribeCrosshairMove(p=>legend(p&&p.seriesData&&p.time?k=>{const d=p.seriesData.get(S[k]);return d&&d.value}:null));
  const ro=new ResizeObserver(()=>{pc.resize($('price').clientWidth,$('price').clientHeight);oc.resize($('osc').clientWidth,$('osc').clientHeight)});
  ro.observe($('price'));ro.observe($('osc'));
@@ -128,7 +141,7 @@ async function show(sym){
  if($('sel').value!==s.sym)return;
  s.bars=BARS[s.sym];
  if(!s.bars.length){$('info').textContent=s.sym+' - no price data';return}
- cur=s;
+ cur=s;s.map={};s.bars.forEach((b,i)=>{s.map[b[0]]=i});
  const t=s.bars.map(b=>b[0]),c=s.bars.map(b=>b[4]),v=s.bars.map(b=>b[5]);
  const bb=bands(c,20,2),v5=ema(v,5),v10=ema(v,10);
  const osc=v5.map((x,i)=>v10[i]?(x-v10[i])/v10[i]*100:null);
@@ -136,8 +149,10 @@ async function show(sym){
  S.candle.setData(s.bars.map(b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]})));
  S.vol.setData(s.bars.map(b=>({time:b[0],value:b[5],color:b[4]>=b[1]?'#26a69a66':'#ef535066'})));
  for(const k of Object.keys(A)){S[k].setData(ser(A[k],t));last[k]=A[k][A[k].length-1]}
- $('info').innerHTML=`${s.green?'&#128994; ':''}${s.name} (${s.sym}) &middot; <span style="color:#26a69a">${s.chg}</span> &middot; Rs ${s.price} &middot; Vol ${s.vol} &middot; ${t[0].slice(0,4)}-${t[t.length-1].slice(0,4)}`+(s.badge?`<span class="new">${s.badge}</span>`:'');
- legend(null);applyRange()}
+ $('info').innerHTML=`${s.green?'&#128994; ':''}${s.name} (${s.sym}) &middot; <span style="color:${s.chg[0]==='-'?'#ef5350':'#26a69a'}">${s.chg}</span> &middot; Rs ${s.price} &middot; Vol ${s.vol} &middot; ${t[0].slice(0,4)}-${t[t.length-1].slice(0,4)}`+(s.badge?`<span class="new">${s.badge}</span>`:'')+(s.scan?'':'<span class="new" style="background:#6b7280">not in today scan</span>');
+ $('tags').innerHTML=(s.score>=DATA.star?'<span class="chipt star">&#11088; '+s.score+'</span>':(s.score?'<span class="chipt">score '+s.score+'</span>':''))+(s.tags||[]).map(x=>`<span class="chipt">${esc(x)}</span>`).join('');
+ $('wl').textContent=WL.includes(s.sym)?'\u2605':'\u2606';
+ legend(null);redraw();applyRange()}
 [['rg6','6M'],['rg1','1Y'],['rg5','5Y'],['rgA','All']].forEach(([id,r])=>{$(id).onclick=()=>{RNG=r;try{localStorage.setItem('rng',r)}catch(e){}applyRange()}});
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const q=encodeURIComponent;
@@ -199,12 +214,13 @@ function renderNews(s){
  <a class="btn" href="https://www.youtube.com/results?search_query=${q(s.name+' share analysis')}&sp=CAI%253D" target="_blank" rel="noopener">Latest on YouTube</a>
  <button class="btn az" data-u="" data-t="${esc(s.name)}">&#10024; Analyze any YouTube link</button>`;
  return h}
-function tab(k){['t1','t2','t3'].forEach((id,j)=>{$(id).className=j+1===k?'on':''});
- $('pbody').innerHTML=k===1?renderNews(cur):k===2?renderFund(cur):renderTech(cur);$('pbody').scrollTop=0}
+function tab(k){['t1','t2','t3','t4'].forEach((id,j)=>{$(id).className=j+1===k?'on':''});
+ $('pbody').innerHTML=k===1?renderNews(cur):k===2?renderFund(cur):k===3?renderTech(cur):renderTrade(cur);$('pbody').scrollTop=0;if(k===4)calc()}
 function setupPanel(){
  $('nb').onclick=()=>{if(!cur)return;$('ptitle').textContent=cur.name+' ('+cur.sym+')';$('panel').style.display='flex';tab(1)};
  $('pclose').onclick=()=>{$('panel').style.display='none'};
- $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3)}
+ $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
+ $('pbody').oninput=e=>{if(e.target&&e.target.id&&e.target.id.startsWith('c'))calc()}}
 setupPanel();
 let KIDX=[];
 const tok=()=>{try{return localStorage.getItem('ghtok')||''}catch(e){return ''}};
@@ -267,22 +283,136 @@ function setupK(){
  $('acancel').onclick=()=>{$('amodal').style.display='none'};$('ago').onclick=runAnalyze;
  loadIdx()}
 setupK();
+// ---------- watchlist ----------
+let REPO=[],WL=[],WLN={},PEND={add:[],del:[]},ORDER=[];
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>{t.style.display='none'},2800)}
+function wlEffective(){
+ PEND=lsGet('wlp',{add:[],del:[]});const rs=REPO.map(x=>x.sym);
+ PEND.add=PEND.add.filter(x=>!rs.includes(x.sym));PEND.del=PEND.del.filter(x=>rs.includes(x));lsSet('wlp',PEND);
+ const m={};REPO.forEach(x=>{m[x.sym]=x.name});PEND.add.forEach(x=>{m[x.sym]=x.name});PEND.del.forEach(x=>{delete m[x]});
+ WLN=m;WL=Object.keys(m)}
+async function loadWl(){
+ REPO=await fetch('watchlist.json?'+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]);
+ if(!Array.isArray(REPO))REPO=[];wlEffective()}
+const grp=s=>s.score>=DATA.star?0:WL.includes(s.sym)?1:s.green?2:3;
+function buildSel(keep){
+ const L=[[],[],[],[]];DATA.stocks.forEach(s=>L[grp(s)].push(s));
+ L[0].sort((a,b)=>b.score-a.score);L[1].sort((a,b)=>b.score-a.score);
+ const T=['\u2B50 Top setups','\u2605 Watchlist','\u{1F7E2} Rs 100-1000','Others'],M=['\u2B50 ','\u2605 ','\u{1F7E2} ',''];
+ ORDER=[];
+ $('sel').innerHTML=L.map((a,g)=>a.length?`<optgroup label="${T[g]}">`+a.map(s=>{ORDER.push(s.sym);
+  return `<option value="${esc(s.sym)}">${M[g]}${esc(s.sym)}  ${s.chg}${s.score?' \u00b7 '+s.score:''}${s.scan?'':' (watch)'}</option>`}).join('')+'</optgroup>':'').join('');
+ if(keep)$('sel').value=keep}
+async function syncWl(){
+ let t=tok();
+ if(!t){t=((typeof prompt==='function'?prompt('Paste your GitHub token to save the watchlist (it stays on this phone):'):'')||'').trim();
+  if(t){try{localStorage.setItem('ghtok',t)}catch(e){}}}
+ if(!t){toast('Saved on this phone only');return}
+ const o=location.hostname.split('.')[0],r=location.pathname.split('/')[1];
+ try{
+  const res=await fetch(`https://api.github.com/repos/${o}/${r}/actions/workflows/watchlist.yml/dispatches`,{method:'POST',
+   headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json','Content-Type':'application/json'},
+   body:JSON.stringify({ref:'main',inputs:{list:JSON.stringify(WL.map(x=>({s:x,n:WLN[x]||x})))}})});
+  if(res.status===204)toast('Watchlist saved');
+  else if(res.status===401||res.status===403){try{localStorage.removeItem('ghtok')}catch(e){}toast('GitHub rejected the token')}
+  else toast('GitHub answered '+res.status)
+ }catch(e){toast('Could not reach GitHub')}}
+async function toggleWl(s){
+ const on=WL.includes(s.sym);
+ if(on){if(PEND.add.some(x=>x.sym===s.sym))PEND.add=PEND.add.filter(x=>x.sym!==s.sym);else PEND.del.push(s.sym)}
+ else{if(PEND.del.includes(s.sym))PEND.del=PEND.del.filter(x=>x!==s.sym);else PEND.add.push({sym:s.sym,name:s.name})}
+ lsSet('wlp',PEND);wlEffective();buildSel(s.sym);
+ $('wl').textContent=WL.includes(s.sym)?'\u2605':'\u2606';
+ toast(WL.includes(s.sym)?'Added to watchlist':'Removed from watchlist');
+ await syncWl()}
+// ---------- lines you draw (saved on this phone) ----------
+const PAL=['#ffeb3b','#00e5ff','#2979ff','#ff9800','#66bb6a','#ef5350','#ffffff'];
+let DR=lsGet('draw',{}),dMode=null,dCol=PAL[0],dPend=null,dSer=[],dLn=[];
+const wd=d=>{const w=d.getUTCDay();return w!==0&&w!==6};
+function idxToDate(i){const b=cur.bars,n=b.length;if(i<=0)return b[0][0];if(i<n)return b[i][0];
+ const d=new Date(b[n-1][0]+'T00:00:00Z');let k=i-(n-1);while(k>0){d.setUTCDate(d.getUTCDate()+1);if(wd(d))k--}return d.toISOString().slice(0,10)}
+function dateToIdx(s){const b=cur.bars,n=b.length,m=cur.map[s];if(m!==undefined)return m;
+ if(s>b[n-1][0]){const d=new Date(b[n-1][0]+'T00:00:00Z');let k=0;while(d.toISOString().slice(0,10)<s){d.setUTCDate(d.getUTCDate()+1);if(wd(d))k++}return n-1+k}
+ let lo=0,hi=n-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(b[mid][0]<=s)lo=mid;else hi=mid-1}return lo}
+function clearDrawn(){dSer.forEach(x=>{try{pc.removeSeries(x)}catch(e){}});dLn.forEach(x=>{try{S.candle.removePriceLine(x)}catch(e){}});dSer=[];dLn=[]}
+function redraw(){
+ clearDrawn();if(!cur)return;
+ if(cur.res)dLn.push(S.candle.createPriceLine({price:cur.res,color:'#78909c',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'30d high'}));
+ (DR[cur.sym]||[]).forEach(d=>{
+  if(d.t==='h'){dLn.push(S.candle.createPriceLine({price:d.p,color:d.c,lineWidth:2,lineStyle:0,axisLabelVisible:true,title:''}));return}
+  const i1=dateToIdx(d.d1),i2=dateToIdx(d.d2);if(i1===i2)return;
+  const a=i1<i2?[i1,d.p1]:[i2,d.p2],b=i1<i2?[i2,d.p2]:[i1,d.p1];
+  const sl=(b[1]-a[1])/(b[0]-a[0]),end=Math.max(b[0],cur.bars.length-1)+25,pts=[];
+  for(let k=a[0];k<=end;k++)pts.push({time:idxToDate(k),value:a[1]+sl*(k-a[0])});
+  const sr=pc.addLineSeries({color:d.c,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  sr.setData(pts);dSer.push(sr)})}
+function addDraw(o){const L=DR[cur.sym]||(DR[cur.sym]=[]);L.push(o);if(L.length>30)L.shift();lsSet('draw',DR);redraw()}
+function setMode(m){dMode=(m&&dMode!==m)?m:null;dPend=null;
+ $('dh').className=dMode==='h'?'on':'';$('dl').className=dMode==='l'?'on':'';
+ $('dst').textContent=dMode==='h'?'Tap where the line should go':dMode==='l'?'Tap the first point':''}
+function onChartClick(p){
+ if(!dMode||!cur||!p||!p.point)return;
+ const price=S.candle.coordinateToPrice(p.point.y),lg=pc.timeScale().coordinateToLogical(p.point.x);
+ if(price==null||lg==null)return;
+ const idx=Math.round(lg);
+ if(dMode==='h'){addDraw({t:'h',p:+price.toFixed(2),c:dCol});return}
+ if(!dPend){dPend={i:idx,p:price};$('dst').textContent='Tap the second point';return}
+ if(idx===dPend.i){$('dst').textContent='Pick a different second point';return}
+ addDraw({t:'l',d1:idxToDate(dPend.i),p1:+dPend.p.toFixed(2),d2:idxToDate(idx),p2:+price.toFixed(2),c:dCol});
+ dPend=null;$('dst').textContent='Tap the first point of another line'}
+function setupDraw(){
+ PAL.forEach((c,i)=>{$('dc'+i).onclick=()=>{dCol=c;PAL.forEach((_,j)=>{$('dc'+j).className='dot'+(j===i?' on':'')})}});
+ $('dc0').className='dot on';
+ $('dh').onclick=()=>setMode('h');$('dl').onclick=()=>setMode('l');
+ $('dr').onclick=()=>{const on=$('dbar').style.display!=='flex';$('dbar').style.display=on?'flex':'none';if(!on)setMode(null)};
+ $('du').onclick=()=>{if(!cur)return;(DR[cur.sym]||[]).pop();lsSet('draw',DR);redraw()};
+ $('dx').onclick=()=>{if(!cur||!(DR[cur.sym]||[]).length)return;if(confirm('Delete all your lines on '+cur.sym+'?')){DR[cur.sym]=[];lsSet('draw',DR);redraw()}}}
+setupDraw();
+// ---------- trade tab: setup score + profit calculator ----------
+let CAL=lsGet('cal',{inv:15000,chg:50,sl:2});
+function atrPct(b){const i=b.length-1;let s=0;for(let j=i-13;j<=i;j++)s+=Math.max(b[j][2]-b[j][3],Math.abs(b[j][2]-b[j-1][4]),Math.abs(b[j][3]-b[j-1][4]));return s/14/b[i][4]*100}
+function renderTrade(s){
+ const sc=s.score||0,star=sc>=DATA.star;
+ return `<div class="sum">Setup score: <b class="${star?'bull':sc>=40?'neu':'bear'}">${sc}/100</b>${star?' &#11088; Top setup':''}<br>
+ <span class="muted">How closely today's candle matches the winning trades saved in your playbook.</span></div>
+ ${s.tags&&s.tags.length?`<ul>${s.tags.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="muted">No playbook patterns matched.</p>'}
+ <h3>Profit calculator</h3><div class="calc"><div class="g2">
+ <div><label>Investment (Rs)</label><input id="ci" type="number" value="${CAL.inv}"></div>
+ <div><label>Buy price</label><input id="cp" type="number" step="0.05" value="${parseFloat(s.price)}"></div>
+ <div><label>Charges per trade (Rs)</label><input id="cc" type="number" value="${CAL.chg}"></div>
+ <div><label>Stop-loss %</label><input id="cs" type="number" step="0.1" value="${CAL.sl}"></div></div>
+ <p class="muted">Charges are an estimate: about 50 for a delivery trade and 30 for intraday. Check your broker's contract note.</p>
+ <div id="cr"></div></div>`}
+function calc(){
+ const inv=+$('ci').value,p=+$('cp').value,ch=+$('cc').value,sl=+$('cs').value;
+ CAL={inv,chg:ch,sl};lsSet('cal',CAL);
+ if(!(inv>0&&p>0)){$('cr').innerHTML='';return}
+ const q=Math.floor(inv/p);if(q<1){$('cr').innerHTML='<p class="muted">The price is higher than your investment.</p>';return}
+ const rows=[300,400,500].map(N=>{const tp=p+(N+ch)/q;return `<tr><td>Net Rs ${N}</td><td>${f2(tp)}</td><td>+${((tp/p-1)*100).toFixed(2)}%</td></tr>`}).join('');
+ const slp=p*(1-sl/100),loss=q*(p-slp)+ch,a=cur&&cur.bars&&cur.bars.length>20?atrPct(cur.bars):null;
+ $('cr').innerHTML=`<p>Quantity: <b>${q}</b> shares &middot; Invested: <b>Rs ${(q*p).toFixed(0)}</b></p>
+ <table class="t"><tr><td class="muted">Goal</td><td class="muted">Sell at</td><td class="muted">Price must rise</td></tr>${rows}</table>
+ <p>Stop-loss at <b>${f2(slp)}</b>: you would lose about <b>Rs ${loss.toFixed(0)}</b> including charges. Reward to risk for a Rs 400 goal: <b>${(400/loss).toFixed(2)} : 1</b></p>
+ ${a?`<p class="muted">Average daily range (ATR 14): ${a.toFixed(1)}%. A Rs 400 goal needs roughly ${((((p+(400+ch)/q)/p-1)*100)/a).toFixed(1)} days of average movement (a rough guide only).</p>`:''}`}
 function setupFs(){const b=$('fs'),de=document.documentElement;
  if(!de||!de.requestFullscreen){b.style.display='none';return}
  b.onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();try{screen.orientation.unlock()}catch(e){}}
   else de.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}
 setupFs();
-fetch('data.json?'+Date.now()).then(r=>r.json()).then(d=>{
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(async d=>{
  DATA=d;$('foot').textContent='Updated '+d.updated+' | Daily candles: Yahoo Finance | Scan: Chartink | Not investment advice';
  const hk=decodeURIComponent(location.hash.slice(1));if(hk.startsWith('k='))openK(hk.slice(2));
  if(!d.stocks.length){$('info').innerHTML='<div class="msg">No stocks to show right now.</div>';return}
- $('sel').innerHTML=d.stocks.map(s=>`<option value="${s.sym}">${s.green?'\u{1F7E2} ':''}${s.sym}  ${s.chg}</option>`).join('');
+ await loadWl();
+ buildSel();
  build();
- const idx=()=>d.stocks.findIndex(x=>x.sym===$('sel').value);
  $('sel').onchange=()=>show($('sel').value);
- $('prev').onclick=()=>{$('sel').selectedIndex=(idx()-1+d.stocks.length)%d.stocks.length;show($('sel').value)};
- $('next').onclick=()=>{$('sel').selectedIndex=(idx()+1)%d.stocks.length;show($('sel').value)};
+ const step=k=>{const i=ORDER.indexOf($('sel').value);show(ORDER[(i+k+ORDER.length)%ORDER.length])};
+ $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+ $('wl').onclick=()=>{if(cur)toggleWl(cur)};
  const hh=decodeURIComponent(location.hash.slice(1));
- show(hh.startsWith('k=')?d.stocks[0].sym:(hh||d.stocks[0].sym));
+ show(hh.startsWith('k=')?ORDER[0]:(hh||ORDER[0]));
 }).catch(e=>{$('info').innerHTML='<div class="msg">Could not load data: '+e+'</div>'});
 </script></body></html>
