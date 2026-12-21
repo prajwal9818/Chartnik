@@ -1,0 +1,25 @@
+name: Save watchlist
+
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: Watchlist as JSON (sent by the chart page)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watchlist
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save watchlist
+        run: python3 watchlist.py
+        env:
+          WL_LIST: ${{ inputs.list }}
