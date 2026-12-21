@@ -1,0 +1,72 @@
+{
+  "about": "Your winning trades and the setups the scanner looks for. Edit the weights or star_score to tune it, or add more trades below.",
+  "goal": {
+    "investment_per_trade": 15000,
+    "net_profit_target": [300, 500],
+    "hold_days": [1, 15]
+  },
+  "star_score": 55,
+  "weights": {
+    "squeeze": 12,
+    "strong_candle": 12,
+    "breakout": 25,
+    "near_res": 14,
+    "volume": 12,
+    "volume_big": 18,
+    "rising_lows": 14,
+    "rebound": 8,
+    "bb_expand": 8,
+    "atr": 8,
+    "atr_small": 4,
+    "price_band": 5,
+    "extended": -12
+  },
+  "trades": [
+    {
+      "stock": "Ashapura Minechem",
+      "buy": 707.36,
+      "sell": 736.15,
+      "qty": 3,
+      "profit": 86.4,
+      "signal_day_change_pct": 4.97,
+      "setup": "Weeks of sideways trading, EMAs bunched and rising under the price, then a big green candle closing just under the swing-high resistance line (about 743)."
+    },
+    {
+      "stock": "Paras Defence",
+      "buy": 650,
+      "sell": 675,
+      "qty": 27,
+      "profit": 675,
+      "signal_day_change_pct": 2.35,
+      "setup": "Range between about 620 and 750. Bounce from the 620 low with green candles; resistance lines marked near 690 and 750."
+    },
+    {
+      "stock": "Rail Vikas Nigam",
+      "buy": 343,
+      "sell": 379.3,
+      "qty": 33,
+      "profit": 1197.9,
+      "signal_day_change_pct": 9.99,
+      "setup": "Long downtrend, then a base near 300-320 with EMAs converging, then an upper-circuit breakout through the horizontal resistance near 357."
+    },
+    {
+      "stock": "Aeroflex Industries",
+      "buy": 196.35,
+      "sell": 202.64,
+      "qty": 124,
+      "profit": null,
+      "signal_day_change_pct": 3.9,
+      "setup": "Rising support trendline with higher lows, bounce off the EMAs inside widening Bollinger Bands, resistance near 212. (Profit label was cut off in the screenshot.)"
+    },
+    {
+      "stock": "Panacea Biotec",
+      "buy": 423.9,
+      "sell": 441.25,
+      "qty": 35,
+      "profit": 549.24,
+      "days_held": 11,
+      "signal_day_change_pct": 12.58,
+      "setup": "Higher lows along a rising trendline, then a breakout candle on a huge volume spike next to the resistance line near 440, Bollinger Bands expanding."
+    }
+  ]
+}
